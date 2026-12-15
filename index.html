@@ -7,15 +7,15 @@
 <meta name="theme-color" content="#08090d">
 <title>DriverMind: поиск драйверов и BIOS по модели ноутбука, видеокарты, процессора</title>
 <meta name="description" content="DriverMind (драйвермайнд): найди официальные драйверы и BIOS по названию модели ноутбука, видеокарты, процессора или материнской платы. Ссылки на сайты NVIDIA, AMD, Intel, ASUS, HP, Lenovo.">
-<link rel="canonical" href="https://0corochok.github.io/drivermind-site/">
+<link rel="canonical" href="https://driver-mind.github.io/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="DriverMind"><meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="DriverMind: поиск драйверов и BIOS по модели"><meta property="og:description" content="DriverMind (драйвермайнд): найди официальные драйверы и BIOS по названию модели ноутбука, видеокарты, процессора или материнской платы. Ссылки на сайты NVIDIA, AMD, Intel, ASUS, HP, Lenovo.">
-<meta property="og:url" content="https://0corochok.github.io/drivermind-site/"><meta property="og:image" content="https://0corochok.github.io/drivermind-site/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="DriverMind: поиск драйверов и BIOS"><meta name="twitter:image" content="https://0corochok.github.io/drivermind-site/og.jpg">
+<meta property="og:url" content="https://driver-mind.github.io/"><meta property="og:image" content="https://driver-mind.github.io/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="DriverMind: поиск драйверов и BIOS"><meta name="twitter:image" content="https://driver-mind.github.io/og.jpg">
 <!-- Подтверждение прав на сайт: сюда вставляются мета-теги из Google Search Console и Яндекс.Вебмастера -->
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "DriverMind", "alternateName": ["drivermind", "Драйвермайнд", "DriverMind установщик драйверов", "DriverMind поиск драйверов"], "url": "https://0corochok.github.io/drivermind-site/", "inLanguage": "ru"}, {"@type": "WebApplication", "name": "DriverMind", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "url": "https://0corochok.github.io/drivermind-site/", "inLanguage": "ru", "description": "DriverMind (драйвермайнд): найди официальные драйверы и BIOS по названию модели ноутбука, видеокарты, процессора или материнской платы. Ссылки на сайты NVIDIA, AMD, Intel, ASUS, HP, Lenovo.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "DriverMind", "alternateName": ["drivermind", "Драйвермайнд", "DriverMind установщик драйверов", "DriverMind поиск драйверов"], "url": "https://driver-mind.github.io/", "inLanguage": "ru"}, {"@type": "WebApplication", "name": "DriverMind", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "url": "https://driver-mind.github.io/", "inLanguage": "ru", "description": "DriverMind (драйвермайнд): найди официальные драйверы и BIOS по названию модели ноутбука, видеокарты, процессора или материнской платы. Ссылки на сайты NVIDIA, AMD, Intel, ASUS, HP, Lenovo.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
 <style>
 :root{--bg:#08090d;--panel:#101116;--panel2:#151720;--line:#292b35;--orange:#ff7417;--orange2:#ff9a35;--white:#f4f3f0;--muted:#9295a1}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,Arial,system-ui,sans-serif;overflow-x:hidden}
@@ -183,10 +183,11 @@ var KINDS = {"Ноутбук": "laptop", "Видеокарта": "gpu", "Про�
    else box.appendChild(document.createTextNode(p.t));
   });
  }
- function run(model,picked){
+ function run(model,picked,tries){
+  tries=tries||0;var retry=false;
   if(busy)return;busy=true;
   result.textContent='';result.classList.add('show');
-  var st=el('div','st','Ищу на официальных сайтах, подожди до минуты…'),out=el('div','out'),vr=el('div','vr'),tl=el('div','tools');
+  var st=el('div','st',tries?'Сервер просыпается, подожди… (попытка '+(tries+1)+' из 7)':'Ищу на официальных сайтах, подожди до минуты…'),out=el('div','out'),vr=el('div','vr'),tl=el('div','tools');
   result.append(st,out,vr,tl);
   var ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),115000);
   fetch(API + "/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:KINDS[category],query:model,picked:!!picked}),signal:ctl.signal})
@@ -202,8 +203,17 @@ var KINDS = {"Ноутбук": "laptop", "Видеокарта": "gpu", "Про�
     }
     (d.variants||[]).forEach(v=>{var b=el('button',null,v);b.type='button';b.onclick=()=>{input.value=v;busy=false;run(v,true)};vr.appendChild(b)});
    })
-   .catch(()=>{st.className='st err';st.textContent='Не дождался ответа. Сервис мог просыпаться, повтори запрос.'})
-   .then(()=>{clearTimeout(timer);busy=false});
+   .catch(()=>{
+    clearTimeout(timer);
+    var api=(typeof API!=='undefined'?API:'');
+    return fetch(api+"/health",{mode:"no-cors",cache:"no-store"}).then(()=>{
+     st.className='st err';st.textContent='Сервер работает, но не принимает запросы с этого сайта. Владельцу: в Render в переменной SITE_ORIGIN должно быть '+location.origin+', и должен быть залит свежий webapp.py.';
+    },()=>{
+     if(tries<6){retry=true;st.className='st';st.textContent='Сервер просыпается, подожди… (попытка '+(tries+2)+' из 7)';setTimeout(()=>{busy=false;run(model,picked,tries+1)},10000);return}
+     st.className='st err';st.textContent='Не удалось связаться с сервером. Попробуй через минуту.';
+    });
+   })
+   .then(()=>{clearTimeout(timer);if(!retry)busy=false});
  }
  document.querySelector('#searchForm').addEventListener('submit',e=>{
   e.preventDefault();const model=input.value.trim();
